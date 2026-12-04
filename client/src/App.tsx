@@ -1,8 +1,11 @@
-import { FormEvent, useEffect, useState } from "react";
+ï»¿import { FormEvent, useEffect, useState } from "react";
 import { api, Status, Task } from "./api";
+import { TaskColumn } from "./components/generated/TaskColumn";
 
 const STATUSES: { key: Status; label: string }[] = [
-  { key: "todo", label: "To do" }, { key: "doing", label: "Doing" }, { key: "done", label: "Done" },
+  { key: "todo", label: "To do" },
+  { key: "doing", label: "Doing" },
+  { key: "done", label: "Done" },
 ];
 
 export default function App() {
@@ -14,75 +17,127 @@ export default function App() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
-  const people = [...new Set(tasks.map(t => t.assignee).filter((a): a is string => !!a))].sort();
+
+  const people = [...new Set(tasks.map((t) => t.assignee).filter((a): a is string => !!a))].sort();
   const qLower = query.trim().toLowerCase();
-  const visible = tasks.filter(t => (filter === "All" || t.assignee === filter) && (!qLower || t.title.toLowerCase().includes(qLower)));
+  const visible = tasks.filter(
+    (t) => (filter === "All" || t.assignee === filter) && (!qLower || t.title.toLowerCase().includes(qLower))
+  );
 
-  const refresh = () => api.list().then(setTasks).catch(e => setError(e.message));
-  useEffect(() => { refresh(); }, []);
+  const refresh = () => api.list().then(setTasks).catch((e) => setError(e.message));
+  useEffect(() => {
+    refresh();
+  }, []);
 
-  function reset() { setTitle(""); setAssignee(""); setStatus("todo"); setEditingId(null); }
+  function reset() {
+    setTitle("");
+    setAssignee("");
+    setStatus("todo");
+    setEditingId(null);
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return setError("Title is required");
     const input = { title, assignee: assignee.trim() || null, status };
     try {
-      if (editingId === null) await api.create(input); else await api.update(editingId, input);
-      reset(); setError(""); await refresh();
-    } catch (err) { setError((err as Error).message); }
+      if (editingId === null) await api.create(input);
+      else await api.update(editingId, input);
+      reset();
+      setError("");
+      await refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    }
   }
 
-  const next = (s: Status) => STATUSES[STATUSES.findIndex(c => c.key === s) + 1];
+  const next = (s: Status) => STATUSES[STATUSES.findIndex((c) => c.key === s) + 1];
+
   async function move(t: Task) {
     const target = next(t.status);
     if (!target) return;
-    try { await api.update(t.id, { title: t.title, assignee: t.assignee, status: target.key }); setError(""); await refresh(); }
-    catch (err) { setError((err as Error).message); }
+    try {
+      await api.update(t.id, { title: t.title, assignee: t.assignee, status: target.key });
+      setError("");
+      await refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    }
   }
 
-  function edit(t: Task) { setEditingId(t.id); setTitle(t.title); setAssignee(t.assignee ?? ""); setStatus(t.status); }
+  function edit(t: Task) {
+    setEditingId(t.id);
+    setTitle(t.title);
+    setAssignee(t.assignee ?? "");
+    setStatus(t.status);
+  }
 
   async function remove(t: Task) {
     if (!confirm(`Delete "${t.title}"?`)) return;
-    try { await api.remove(t.id); if (editingId === t.id) reset(); await refresh(); }
-    catch (err) { setError((err as Error).message); }
+    try {
+      await api.remove(t.id);
+      if (editingId === t.id) reset();
+      await refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    }
   }
 
   return (
     <main>
       <h1>Team Board</h1>
-      <form onSubmit={submit}>
-        <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Task title" aria-label="Title" />
-        <input value={assignee} onChange={e => setAssignee(e.target.value)} placeholder="Assignee (optional)" aria-label="Assignee" />
-        <select value={status} onChange={e => setStatus(e.target.value as Status)} aria-label="Status">
-          {STATUSES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+      <form className="task-form" onSubmit={submit}>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Task title" aria-label="Title" />
+        <input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="Assignee (optional)" aria-label="Assignee" />
+        <select value={status} onChange={(e) => setStatus(e.target.value as Status)} aria-label="Status">
+          {STATUSES.map((s) => (
+            <option key={s.key} value={s.key}>
+              {s.label}
+            </option>
+          ))}
         </select>
-        <button type="submit">{editingId === null ? "Add" : "Save"}</button>
-        {editingId !== null && <button type="button" onClick={reset}>Cancel</button>}
+        <button type="submit" className="btn-primary">
+          {editingId === null ? "Add" : "Save"}
+        </button>
+        {editingId !== null && (
+          <button type="button" className="btn-secondary" onClick={reset}>
+            Cancel
+          </button>
+        )}
       </form>
-      <label>Search by title{" "}<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tasks..." /></label>
-      <label>Filter by assignee{" "}<select value={filter} onChange={e => setFilter(e.target.value)}><option>All</option>{people.map(p => <option key={p}>{p}</option>)}</select></label>
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="board">
-        {STATUSES.map(col => (
-          <section key={col.key} aria-label={col.label}>
-            <h2>{col.label}</h2>
-            {visible.filter(t => t.status === col.key).map(t => (
-              <article key={t.id}>
-                <strong>{t.title}</strong>
-                <small>{t.assignee ?? "Unassigned"} · {new Date(t.createdAt).toLocaleDateString()}</small>
-                <div>{next(t.status) && <button onClick={() => move(t)}>Move to {next(t.status)!.label}</button>}<button onClick={() => edit(t)}>Edit</button><button onClick={() => remove(t)}>Delete</button></div>
-              </article>
+      <div className="toolbar">
+        <label className="field-inline">
+          Search by title{" "}
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tasks..." />
+        </label>
+        <label className="field-inline">
+          Filter by assignee{" "}
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option>All</option>
+            {people.map((p) => (
+              <option key={p}>{p}</option>
             ))}
-          </section>
+          </select>
+        </label>
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="board">
+        {STATUSES.map((col) => (
+          <TaskColumn
+            key={col.key}
+            label={col.label}
+            tasks={visible.filter((t) => t.status === col.key)}
+            nextLabel={next(col.key)?.label}
+            onMove={move}
+            onEdit={edit}
+            onDelete={remove}
+          />
         ))}
       </div>
     </main>
   );
 }
-
-
-
-
-
