@@ -19,3 +19,7 @@
 - Added `/test-and-fix` (`.claude/commands/test-and-fix.md`), `code-reviewer` (`.claude/agents/code-reviewer.md`), and Playwright MCP (`.mcp.json`), documented in `docs/automations.md`.
 - Built US-06 (Search tasks by title) test-first on `feat/us-06-search-tasks`, using the `/test-and-fix` workflow (fix source only, never tests) and `code-reviewer` checklist before opening the PR.
 - Safety note: `code-reviewer` is restricted to `Read, Grep, Glob, Bash` (no `Edit`/`Write`), and `/test-and-fix` forbids editing test files or `.env`.
+
+## Entry 4 - Rapid UI & MVP (Lab 6)
+- Added mini design system in `client/src/styles/tokens.css` and extracted `TaskColumn` in `client/src/components/generated/TaskColumn.tsx` wired to `api.ts` (no server changes).
+- Responsive + accessibility audit: added `:focus-visible` outlines, high-contrast button/badge tokens, `aria-label` on columns/badges, and `@media (max-width: 720px)` single-column mobile layout.

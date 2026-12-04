@@ -55,3 +55,7 @@ docs/PRD.md
 - CI (`.github/workflows/ci.yml`) must be green before merge.
 
 
+
+## Rules learned (Lab 6)
+- Use only the tokens in `client/src/styles/tokens.css` for colours, typography, and spacing.
+- Generated UI components live in `client/src/components/generated/` and must use `client/src/api.ts` (never mock data).

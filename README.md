@@ -31,3 +31,11 @@ Validation errors return 400 `{ "error": "..." }`.
 ## Troubleshooting
 - Port in use: change `PORT` in `server/.env` (and the proxy in `client/vite.config.ts`).
 - Prisma errors after schema change: `npm run db:migrate` (from the repo root).
+
+## Team Roles (Session 6 Rotation)
+Record your rotated roles here (Session 6):
+- Product / Spec owner: <rotate>
+- Tech lead: <rotate>
+- QA / Test lead: <rotate>
+- Security & DevOps lead: <rotate>
+- Reviewer: <rotate>
